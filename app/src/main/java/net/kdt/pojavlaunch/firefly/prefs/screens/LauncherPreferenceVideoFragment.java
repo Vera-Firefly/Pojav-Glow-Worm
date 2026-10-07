@@ -491,69 +491,92 @@ public class LauncherPreferenceVideoFragment extends LauncherPreferenceFragment 
 
     // Custom Mesa GL/GLSL Version
     private void showSetGLVersionDialog() {
-        LayoutInflater inflater = requireActivity().getLayoutInflater();
-        View view = inflater.inflate(R.layout.dialog_mesa_version, null);
+    LayoutInflater inflater = requireActivity().getLayoutInflater();
+    View view = inflater.inflate(R.layout.dialog_mesa_version, null);
 
-        mMesaGLVersion = view.findViewById(R.id.mesa_gl_version);
-        mMesaGLSLVersion = view.findViewById(R.id.mesa_glsl_version);
+    EditText mMesaGLVersion = view.findViewById(R.id.mesa_gl_version);
+    EditText mMesaGLSLVersion = view.findViewById(R.id.mesa_glsl_version);
+    RadioGroup profileGroup = view.findViewById(R.id.mesa_gl_profile_group);
+    RadioButton profileCore = view.findViewById(R.id.core_profile);
+    RadioButton profileCompat = view.findViewById(R.id.compatibility_profile);
 
-        mMesaGLVersion.setText(LauncherPreferences.PREF_MESA_GL_VERSION);
-        mMesaGLVersion.setHint("X.X");
+    String currentGlVer = LauncherPreferences.PREF_MESA_GL_VERSION;
+    
+    if (currentGlVer != null && currentGlVer.toUpperCase().endsWith("FC")) {
+        profileCore.setChecked(true);
+        mMesaGLVersion.setText(currentGlVer.replaceAll("(?i)FC", "")); // Visible number only
+    } else {
+        profileCompat.setChecked(true);
+        mMesaGLVersion.setText(currentGlVer);
+    }
 
-        mMesaGLSLVersion.setText(LauncherPreferences.PREF_MESA_GLSL_VERSION);
-        mMesaGLSLVersion.setHint("XX0");
+    mMesaGLSLVersion.setText(LauncherPreferences.PREF_MESA_GLSL_VERSION);
 
-        new CustomDialog.Builder(getContext())
-                .setCustomView(view)
-                .setCancelable(false)
-                .setConfirmListener(R.string.alertdialog_done, customView -> {
-                    String glVersion = mMesaGLVersion.getText().toString();
-                    String glslVersion = mMesaGLSLVersion.getText().toString();
+    new CustomDialog.Builder(getContext())
+            .setCustomView(view)
+            .setCancelable(false)
+            .setConfirmListener(R.string.alertdialog_done, customView -> {
+                String rawGlVersion = mMesaGLVersion.getText().toString().trim();
+                String glslVersion = mMesaGLSLVersion.getText().toString().trim();
 
-                    boolean validGLVersion = isValidVersion(glVersion, "2.8", "4.6") && glVersion.matches("[234]\\.(\\d)");
-                    boolean validGLSLVersion = isValidVersion(glslVersion, "280", "460") && glslVersion.matches("[234](\\d)0");
+                String cleanNumber = rawGlVersion.replaceAll("(?i)(FC|COMPAT)", "");
 
-                    if (!validGLVersion || !validGLSLVersion) {
-                        if (!validGLVersion) {
-                            mMesaGLVersion.setError(getString(R.string.customglglsl_alertdialog_error_gl));
-                            mMesaGLVersion.requestFocus();
-                        }
-                        if (!validGLSLVersion) {
-                            mMesaGLSLVersion.setError(getString(R.string.customglglsl_alertdialog_error_glsl));
-                            mMesaGLSLVersion.requestFocus();
-                        }
-                        return false;
+                if (!isValidGLNumber(cleanNumber) || !isValidGLSLVersion(glslVersion)) {
+                    if (!isValidGLNumber(cleanNumber)) {
+                        mMesaGLVersion.setError("Invalid version (2.8 - 4.6)");
                     }
+                    if (!isValidGLSLVersion(glslVersion)) {
+                        mMesaGLSLVersion.setError("Invalid GLSL version (280 - 460)");
+                    }
+                    return false;
+                }
 
-                    LauncherPreferences.PREF_MESA_GL_VERSION = glVersion;
-                    LauncherPreferences.PREF_MESA_GLSL_VERSION = glslVersion;
+                String finalGlVersion;
+                if (profileGroup.getCheckedRadioButtonId() == R.id.core_profile) {
+                    finalGlVersion = cleanNumber + "FC"; // Core Profile
+                } else {
+                    finalGlVersion = cleanNumber;       // Compatibility Profile
+                }
 
-                    LauncherPreferences.DEFAULT_PREF.edit()
-                            .putString("mesaGLVersion", LauncherPreferences.PREF_MESA_GL_VERSION)
-                            .putString("mesaGLSLVersion", LauncherPreferences.PREF_MESA_GLSL_VERSION)
-                            .apply();
+                LauncherPreferences.PREF_MESA_GL_VERSION = finalGlVersion;
+                LauncherPreferences.PREF_MESA_GLSL_VERSION = glslVersion;
 
-                    return true;
-                })
-                .setCancelListener(R.string.alertdialog_cancel, customView -> true)
-                .setDraggable(true)
-                .build()
-                .show();
+                LauncherPreferences.DEFAULT_PREF.edit()
+                        .putString("mesaGLVersion", LauncherPreferences.PREF_MESA_GL_VERSION)
+                        .putString("mesaGLSLVersion", LauncherPreferences.PREF_MESA_GLSL_VERSION)
+                        .apply();
+
+                return true;
+            })
+            .setCancelListener(R.string.alertdialog_cancel, customView -> true)
+            .setDraggable(true)
+            .build()
+            .show();
     }
 
     // Check whether the GL/GLSL version is within the acceptable range
-    private boolean isValidVersion(String version, String minVersion, String maxVersion) {
+    private boolean isValidGLNumber(String version) {
+      if (version == null || version.isEmpty()) return false;
         try {
-            float versionNumber = Float.parseFloat(version);
-            float minVersionNumber = Float.parseFloat(minVersion);
-            float maxVersionNumber = Float.parseFloat(maxVersion);
-
-            return versionNumber >= minVersionNumber && versionNumber <= maxVersionNumber;
-        } catch (NumberFormatException e) {
+          float num = Float.parseFloat(version);
+           return num >= 2.8f && num <= 4.6f;
+             } 
+             catch (NumberFormatException e) {
             return false;
         }
     }
 
+    private boolean isValidGLSLVersion(String version) {
+      if (version == null || version.isEmpty()) return false;
+        try {
+          int num = Integer.parseInt(version);
+            return num >= 280 && num <= 460;
+              } 
+              catch (NumberFormatException e) {
+             return false;
+        }
+    }
+    
     private void onChangeRenderer(ListPreference rendererListPref) {
         String rendererValue = LauncherPreferences.DEFAULT_PREF.getString("renderer", null);
         if ("mesa_3d".equals(rendererValue)) {
