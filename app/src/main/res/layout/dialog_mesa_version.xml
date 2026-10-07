@@ -18,23 +18,50 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/custom_gl_version"/>
+        android:text="@string/custom_gl_version" />
 
     <EditText
         android:id="@+id/mesa_gl_version"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="number|numberDecimal"/>
+        android:hint="4.6"
+        android:inputType="text" />
+
+    <RadioGroup
+        android:id="@+id/mesa_gl_profile_group"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/core_profile"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:checked="true"
+            android:text="Core (1.17+)" />
+
+        <RadioButton
+            android:id="@+id/compatibility_profile"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Compatibility" />
+    </RadioGroup>
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/custom_glsl_version"/>
+        android:layout_marginTop="8dp"
+        android:text="@string/custom_glsl_version" />
 
     <EditText
         android:id="@+id/mesa_glsl_version"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="number"/>
+        android:hint="XX0"
+        android:inputType="text" />
 
 </LinearLayout>
+
