@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <dlfcn.h>
+#include <stdio.h>
 
 extern "C" {
 typedef void (*__eglMustCastToProperFunctionPointerType)(void);
@@ -22,6 +23,10 @@ struct context_t {
             return;
         }
         dl_handle = dlopen(eglName, RTLD_LOCAL|RTLD_LAZY);
+        if (!dl_handle) {
+            printf("GLXShim: cannot load EGL: %s\n", dlerror());
+            return;
+        }
         eglGetProcAddress =
                 (eglGetProcAddress_ptr_t)dlsym(dl_handle, "eglGetProcAddress");
         if (eglGetProcAddress == nullptr) {
@@ -30,7 +35,7 @@ struct context_t {
     }
 
     ~context_t() {
-        dlclose(dl_handle);
+        if (dl_handle) dlclose(dl_handle);
     }
     void* dl_handle = nullptr;
     eglGetProcAddress_ptr_t eglGetProcAddress = nullptr;
@@ -40,8 +45,12 @@ extern "C" {
 
 void *glXGetProcAddress(const char *name) {
     static context_t ctx;
-    void* pfunc = (void*)ctx.eglGetProcAddress(name);
+    void* pfunc = ctx.eglGetProcAddress ? (void*)ctx.eglGetProcAddress(name) : nullptr;
     return pfunc;
+}
+
+void *glXGetProcAddressARB(const char *name) {
+    return glXGetProcAddress(name);
 }
 
 }

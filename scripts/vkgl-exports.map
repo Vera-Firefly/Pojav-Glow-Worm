@@ -1,0 +1,9 @@
+{
+    global:
+        vkglGetProcAddress*;
+        EGLInterface*;
+        gl*;
+        egl*;
+    local:
+        *;
+};

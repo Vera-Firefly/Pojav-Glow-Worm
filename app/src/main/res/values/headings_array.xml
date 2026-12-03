@@ -15,6 +15,7 @@
         <item name="11">MobileGL</item>
         <item name="12">Mesa 23.0.4 EGL_NO_SURFACE</item>
         <item name="13">Mesa 25.2.0 EGL_NO_SURFACE</item>
+        <item name="14">VKGL (experimental, ARM64)</item>
     </string-array>
 
     <string-array name="graphics_api">
@@ -45,6 +46,7 @@
         <item>opengles3_mggl</item>
         <item>opengles3_desktopgl_mesa2304</item>
         <item>opengles3_desktopgl_mesa2520</item>
+        <item>vkgl</item>
     </string-array>
 
     <string-array name="menu_customcontrol">

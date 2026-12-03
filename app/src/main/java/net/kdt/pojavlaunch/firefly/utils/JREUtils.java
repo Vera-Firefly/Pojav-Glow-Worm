@@ -265,6 +265,13 @@ public class JREUtils {
     }
 
     private static void setRendererEnv(Map<String, String> envMap) {
+        if ("vkgl".equals(LOCAL_RENDERER)) {
+            envMap.put("POJAV_RENDERER", "vkgl");
+            envMap.put("POJAVEXEC_EGL", NATIVE_LIB_DIR + "/libVKGL32_EGL.so");
+            envMap.put("POJAV_VKGL_LIB", NATIVE_LIB_DIR + "/libVKGL32.so");
+            JREUtils.initRendererTag("vkgl");
+            return;
+        }
         String eglName = null;
 
         if (LOCAL_RENDERER.startsWith("opengles2"))
@@ -564,6 +571,15 @@ public class JREUtils {
         dlopen(NATIVE_LIB_DIR + "/libopenal.so");
 
         if (!renderer) return;
+
+        if ("vkgl".equals(LOCAL_RENDERER)) {
+            for (String library : new String[]{"libVKGL32.so", "libVKGL32_EGL.so", "libglxshim.so"}) {
+                if (!dlopen(NATIVE_LIB_DIR + "/" + library)) {
+                    throw new IllegalStateException("Failed to load VKGL library: " + library);
+                }
+            }
+            return;
+        }
 
         String rendererLib = loadGraphicsLibrary();
         RendererPlugin.Renderer customRenderer = RendererPlugin.getSelectedRenderer();
@@ -1026,6 +1042,9 @@ public class JREUtils {
             }
         } else {
             switch (LOCAL_RENDERER) {
+                case "vkgl":
+                    renderLibrary = NATIVE_LIB_DIR + "/libglxshim.so";
+                    break;
                 case "opengles2":
                     renderLibrary = "libgl4es_114.so";
                     break;

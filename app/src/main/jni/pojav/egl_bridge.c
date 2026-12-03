@@ -76,6 +76,9 @@ EXTERNAL_API void pojavTerminate() {
     printf("EGLBridge: Terminating\n");
 
     switch (pojav_environ->config_renderer) {
+        case RENDERER_VKGL:
+            vkgl_terminate();
+            break;
         case RENDERER_GL4ES: {
             eglMakeCurrent_p(potatoBridge.eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             eglDestroySurface_p(potatoBridge.eglDisplay, potatoBridge.eglSurface);
@@ -152,6 +155,12 @@ Java_net_kdt_pojavlaunch_firefly_utils_JREUtils_setupBridgeWindow(JNIEnv* env, A
 
 JNIEXPORT void JNICALL
 Java_net_kdt_pojavlaunch_firefly_utils_JREUtils_releaseBridgeWindow(ABI_COMPAT JNIEnv *env, ABI_COMPAT jclass clazz) {
+    if (pojav_environ->config_renderer == RENDERER_VKGL) {
+        vkgl_release_window();
+        if (pojav_environ->pojavWindow) ANativeWindow_release(pojav_environ->pojavWindow);
+        pojav_environ->pojavWindow = NULL;
+        return;
+    }
     ANativeWindow_release(pojav_environ->pojavWindow);
 }
 
@@ -239,11 +248,19 @@ void renderer_load_config() {
 int pojavInitOpenGL() {
     // Only affects GL4ES as of now
     const char *forceVsync = getenv("FORCE_VSYNC");
-    if (!strcmp(forceVsync, "true"))
+    if (forceVsync && !strcmp(forceVsync, "true"))
         pojav_environ->force_vsync = true;
 
     // NOTE: Override for now.
     const char *renderer = pojav_environ->rendererTag;
+    if (renderer && !strcmp(renderer, "vkgl")) {
+        pojav_environ->config_renderer = RENDERER_VKGL;
+        pojav_environ->bridge_config = BRIDGE_TBL_DEFAULT;
+        set_vkgl_bridge_tbl();
+        if (!br_init()) return -1;
+        br_setup_window();
+        return 0;
+    }
     const char *ldrivermodel = getenv("LOCAL_DRIVER_MODEL");
     const char *mldo = getenv("LOCAL_LOADER_OVERRIDE");
     load_vulkan();
@@ -336,6 +353,11 @@ int pojavInitOpenGL() {
 }
 
 EXTERNAL_API int pojavInit() {
+    if (pojav_environ->rendererTag && !strcmp(pojav_environ->rendererTag, "vkgl") &&
+        !pojav_environ->pojavWindow) {
+        printf("VKGL: a native window is required\n");
+        return 0;
+    }
     /* SDL3 bridge mode: the game JVM never loads the GLFW stub, so there is no
      * runtime VM env to attach and no GLFW class to notify about monitor size */
     if (!pojav_environ->sdlBridgeActive) {
@@ -351,7 +373,7 @@ EXTERNAL_API int pojavInit() {
     ANativeWindow_setBuffersGeometry(pojav_environ->pojavWindow,pojav_environ->savedWidth,pojav_environ->savedHeight,AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM);
     if (!pojav_environ->sdlBridgeActive)
         updateMonitorSize(pojav_environ->savedWidth, pojav_environ->savedHeight);
-    pojavInitOpenGL();
+    if (pojavInitOpenGL() < 0) return 0;
     return 1;
 }
 
@@ -380,7 +402,8 @@ EXTERNAL_API void pojavSwapBuffers() {
     recordFrame();
 
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
-     || pojav_environ->config_renderer == RENDERER_GL4ES)
+     || pojav_environ->config_renderer == RENDERER_GL4ES
+     || pojav_environ->config_renderer == RENDERER_VKGL)
     {
         if (pojav_environ->bridge_config != 0 && pojav_environ->config_renderer == RENDERER_GL4ES)
             gl_swap_buffers();
@@ -406,7 +429,8 @@ EXTERNAL_API void pojavMakeCurrent(void* window) {
         printf("pojavMakeCurrent: window=%p config_renderer=%d bridge_config=%d\n", window, pojav_environ->config_renderer, pojav_environ->bridge_config);
 
     if (pojav_environ->config_renderer == RENDERER_VK_ZINK
-     || pojav_environ->config_renderer == RENDERER_GL4ES)
+     || pojav_environ->config_renderer == RENDERER_GL4ES
+     || pojav_environ->config_renderer == RENDERER_VKGL)
     {
         if (pojav_environ->bridge_config != 0 && pojav_environ->config_renderer == RENDERER_GL4ES)
             gl_make_current((gl_render_window_t*)window);
@@ -516,7 +540,8 @@ Java_org_lwjgl_opengl_GL_getNativeWidthHeight(JNIEnv *env, jobject thiz) {
 
 EXTERNAL_API void pojavSwapInterval(int interval) {
     if(pojav_environ->config_renderer == RENDERER_VK_ZINK
-     || pojav_environ->config_renderer == RENDERER_GL4ES)
+     || pojav_environ->config_renderer == RENDERER_GL4ES
+     || pojav_environ->config_renderer == RENDERER_VKGL)
     {
         if (pojav_environ->bridge_config != 0 && pojav_environ->config_renderer == RENDERER_GL4ES)
             gl_swap_interval(interval);

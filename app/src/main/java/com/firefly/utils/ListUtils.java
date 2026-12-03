@@ -7,6 +7,7 @@ import android.content.res.Resources;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.File;
 
 import net.kdt.pojavlaunch.firefly.Tools;
 import net.kdt.pojavlaunch.firefly.R;
@@ -58,6 +59,9 @@ public class ListUtils {
         List<String> rendererNames = new ArrayList<>(defaultRendererNames.length);
         for (int i = 0; i < defaultRenderers.length; i++) {
             String rendererlist = defaultRenderers[i];
+            if (rendererlist.equals("vkgl") &&
+                    (!new File(context.getApplicationInfo().nativeLibraryDir, "libVKGL32.so").isFile() ||
+                     !new File(context.getApplicationInfo().nativeLibraryDir, "libVKGL32_EGL.so").isFile())) continue;
             if (rendererlist.contains("mesa_3d") && !PREF_EXP_SETUP) continue;
             if (rendererlist.contains("zink") && PREF_EXP_SETUP) continue;
             if (rendererlist.contains("virgl") && PREF_EXP_SETUP) continue;

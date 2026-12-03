@@ -1216,6 +1216,18 @@ bool SDL_GL_LoadLibrary(const char *path) { (void) path; return true; }
 void SDL_GL_UnloadLibrary(void) {}
 
 static SDL_FunctionPointer gl_proc_address(const char *proc) {
+    const char *vkglPath = getenv("POJAV_VKGL_LIB");
+    const char *renderer = getenv("POJAV_RENDERER");
+    if (renderer && !strcmp(renderer, "vkgl")) {
+        /* Global symbol lookup may find Android GLES before the selected GL. */
+        static void *vkgl;
+        static void *(*resolve)(const char *);
+        if (!vkgl && vkglPath) {
+            vkgl = dlopen(vkglPath, RTLD_NOW | RTLD_LOCAL);
+            if (vkgl) resolve = (void *(*)(const char *))dlsym(vkgl, "vkglGetProcAddress");
+        }
+        return resolve ? (SDL_FunctionPointer)resolve(proc) : NULL;
+    }
     void *fn = dlsym(RTLD_DEFAULT, proc);
     if (!fn) {
         /* Fall back to EGL's extension lookup when the renderer did not
