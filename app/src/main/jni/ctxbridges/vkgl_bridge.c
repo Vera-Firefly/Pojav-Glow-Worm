@@ -133,8 +133,18 @@ static bool bind_window(void) {
         window->windowGeneration = windowGeneration;
     }
     if (!window->base.nativeSurface) return false;
+    const int width = pojav_environ->savedWidth;
+    const int height = pojav_environ->savedHeight;
+    if (width > 0 && height > 0 &&
+        (window->surface == EGL_NO_SURFACE ||
+         ANativeWindow_getWidth(window->base.nativeSurface) != width ||
+         ANativeWindow_getHeight(window->base.nativeSurface) != height)) {
+        if (ANativeWindow_setBuffersGeometry(window->base.nativeSurface, width, height, format) != 0) {
+            LOGE("VKGL window buffer resize failed: %dx%d", width, height);
+            return false;
+        }
+    }
     if (window->surface == EGL_NO_SURFACE) {
-        ANativeWindow_setBuffersGeometry(window->base.nativeSurface, 0, 0, format);
         window->surface = vCreateWindowSurface(display, config, window->base.nativeSurface, NULL);
         if (window->surface == EGL_NO_SURFACE) {
             LOGE("VKGL window surface creation failed: %04x", vGetError());
