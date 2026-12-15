@@ -302,6 +302,8 @@ public class JREUtils {
 
         if (LOCAL_RENDERER.startsWith("opengles3_desktopgl_mesa"))
         {
+            if (LOCAL_RENDERER.endsWith("2632"))
+                eglName = Tools.MESA_EGL_DIR + "2632/libEGL.so";
             if (LOCAL_RENDERER.endsWith("2520"))
                 eglName = Tools.MESA_EGL_DIR + "2520/libEGL.so";
 
@@ -378,6 +380,7 @@ public class JREUtils {
                     envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");
                 break;
                 case "gallium_virgl":
+                case "gallium_virgl_osmesa":
                     JREUtils.initRendererTag("mesa_3d");
                     envMap.put("LOCAL_DRIVER_MODEL", "gallium_virgl");
                     envMap.put("MESA_GL_VERSION_OVERRIDE", "4.3");
@@ -462,7 +465,22 @@ public class JREUtils {
             envMap.put("LOCAL_DRIVER_MODEL", DRIVER_MODEL);
             JREUtils.initRendererTag("mesa_3d");
         } else {
-            JREUtils.initRendererTag(LOCAL_RENDERER);
+            if (!envMap.containsKey("LOCAL_DRIVER_MODEL")) {
+                JREUtils.initRendererTag(LOCAL_RENDERER);
+            }
+        }
+
+        if ("gallium_virgl".equals(envMap.get("LOCAL_DRIVER_MODEL")) &&
+                new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()) {
+            envMap.put("VIRGL_CLIENT_EGL", NATIVE_LIB_DIR + "/libEGL_virgl.so");
+            envMap.put("POJAVEXEC_EGL", NATIVE_LIB_DIR + "/libEGL_virgl.so");
+            envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
+            envMap.put("SWRAST_NO_PRESENT", "true");
+            envMap.put("LIB_MESA_NAME", "libOSMesa_virgl.so");
+            if ("gallium_virgl_osmesa".equals(LOCAL_RENDERER)) {
+                envMap.put("VIRGL_CLIENT_API", "osmesa");
+                envMap.remove("POJAVEXEC_EGL");
+            }
         }
 
         if (!envMap.containsKey("LIBGL_ES")) {
@@ -609,9 +627,11 @@ public class JREUtils {
             dlopen(mesaSuffix + "/libEGL.so");
         }
 
-        if (LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2520"))
+        if (LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2520") ||
+                LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2632"))
         {
-            String mesaSuffix = Tools.MESA_EGL_DIR + "2520";
+            String mesaSuffix = Tools.MESA_EGL_DIR +
+                    (LOCAL_RENDERER.endsWith("2632") ? "2632" : "2520");
             dlopen(mesaSuffix + "/libgallium_dri.so");
             dlopen(mesaSuffix + "/libEGL.so");
         }
@@ -1016,6 +1036,9 @@ public class JREUtils {
         String renderLibrary;
         if (customRenderer != null) {
             renderLibrary = customRenderer.getGlName();
+        } else if (LOCAL_RENDERER.equals("mesa_3d") && DRIVER_MODEL.equals("gallium_virgl") &&
+                new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()) {
+            renderLibrary = "libglxshim.so";
         } else if (LOCAL_RENDERER.equals("mesa_3d")) {
             switch (MESA_LIBS) {
                 case "default":
@@ -1071,13 +1094,18 @@ public class JREUtils {
                     renderLibrary = "libOSMesa_2304.so";
                     break;
                 case "gallium_virgl":
-                    renderLibrary = "libOSMesa_2121.so";
+                    renderLibrary = new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()
+                            ? "libglxshim.so" : "libOSMesa_2121.so";
+                    break;
+                case "gallium_virgl_osmesa":
+                    renderLibrary = "libOSMesa_virgl.so";
                     break;
                 case "gallium_panfrost":
                     renderLibrary = "libOSMesa_2300d.so";
                     break;
                 case "opengles3_desktopgl_mesa2304":
                 case "opengles3_desktopgl_mesa2520":
+                case "opengles3_desktopgl_mesa2632":
                     renderLibrary = "libglxshim.so";
                     break;
                 default:

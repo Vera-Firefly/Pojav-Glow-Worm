@@ -59,6 +59,10 @@ public class ListUtils {
         List<String> rendererNames = new ArrayList<>(defaultRendererNames.length);
         for (int i = 0; i < defaultRenderers.length; i++) {
             String rendererlist = defaultRenderers[i];
+            if (rendererlist.contains("virgl") &&
+                    !new File(context.getApplicationInfo().nativeLibraryDir, "libEGL_virgl.so").isFile()) continue;
+            if (rendererlist.equals("opengles3_desktopgl_mesa2632") &&
+                    !"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) continue;
             if (rendererlist.equals("vkgl") &&
                     (!new File(context.getApplicationInfo().nativeLibraryDir, "libVKGL32.so").isFile() ||
                      !new File(context.getApplicationInfo().nativeLibraryDir, "libVKGL32_EGL.so").isFile())) continue;

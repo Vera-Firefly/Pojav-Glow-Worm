@@ -16,6 +16,8 @@
         <item name="12">Mesa 23.0.4 EGL_NO_SURFACE</item>
         <item name="13">Mesa 25.2.0 EGL_NO_SURFACE</item>
         <item name="14">VKGL (experimental, ARM64)</item>
+        <item name="15">Mesa 26.3.2 Zink EGL (ARM64)</item>
+        <item name="16">VirGL OSMesa 24.3.4 (ARM64)</item>
     </string-array>
 
     <string-array name="graphics_api">
@@ -47,6 +49,8 @@
         <item>opengles3_desktopgl_mesa2304</item>
         <item>opengles3_desktopgl_mesa2520</item>
         <item>vkgl</item>
+        <item>opengles3_desktopgl_mesa2632</item>
+        <item>gallium_virgl_osmesa</item>
     </string-array>
 
     <string-array name="menu_customcontrol">

@@ -76,6 +76,9 @@ EXTERNAL_API void pojavTerminate() {
     printf("EGLBridge: Terminating\n");
 
     switch (pojav_environ->config_renderer) {
+        case RENDERER_VIRGL:
+            virglTerminate();
+            break;
         case RENDERER_VKGL:
             vkgl_terminate();
             break;
@@ -293,13 +296,11 @@ int pojavInitOpenGL() {
         if (!strcmp(ldrivermodel, "gallium_virgl"))
         {
             pojav_environ->config_renderer = RENDERER_VIRGL;
-            setenv("MESA_LOADER_DRIVER_OVERRIDE", "zink", 1);
+            setenv("MESA_LOADER_DRIVER_OVERRIDE", "virpipe", 1);
             setenv("GALLIUM_DRIVER", "virpipe", 1);
             setenv("OSMESA_NO_FLUSH_FRONTBUFFER", "1", false);
-            if (!strcmp(getenv("OSMESA_NO_FLUSH_FRONTBUFFER"), "1"))
-                printf("VirGL: OSMesa buffer flush is DISABLED!\n");
-            loadSymbolsVirGL();
-            virglInit();
+            if (!loadSymbolsVirGL() || !virglInit())
+                return -1;
             return 0;
         }
 

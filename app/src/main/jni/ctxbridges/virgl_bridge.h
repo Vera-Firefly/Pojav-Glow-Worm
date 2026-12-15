@@ -16,5 +16,6 @@ void* virglGetCurrentContext();
 void virglMakeCurrent(void* window);
 void virglSwapBuffers();
 void virglSwapInterval(int interval);
+void virglTerminate(void);
 
 #endif //VIRGL_BRIDGE_H
