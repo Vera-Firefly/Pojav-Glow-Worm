@@ -59,6 +59,8 @@ LOCAL_SRC_FILES := \
     ctxbridges/vkgl_bridge.c \
     ctxbridges/egl_loader.c \
     ctxbridges/osmesa_loader.c \
+    ctxbridges/osm_bridge.c \
+    ctxbridges/swap_interval_no_egl.c \
     ctxbridges/virgl_egl_bridge.c \
     ctxbridges/softpipe_egl_bridge.c \
     ctxbridges/virgl_osmesa_bridge.c \

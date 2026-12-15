@@ -1,3 +1,7 @@
+//
+// Created by Vera-Firefly on 03.10.2026.
+//
+
 #include "vkgl_bridge.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>

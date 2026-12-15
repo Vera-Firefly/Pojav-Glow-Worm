@@ -51,10 +51,9 @@ public class ListUtils {
         List<String> rendererNames = new ArrayList<>(defaultRendererNames.length);
         for (int i = 0; i < defaultRenderers.length; i++) {
             String rendererlist = defaultRenderers[i];
-            if (rendererlist.contains("virgl") &&
+            if (rendererlist.startsWith("osmesa_gallium_") &&
                     !new File(context.getApplicationInfo().nativeLibraryDir, "libOSMesa_8.so").isFile()) continue;
-            if ((rendererlist.equals("opengles3_desktopgl_mesa2632") ||
-                    rendererlist.equals("vulkan_zink") || rendererlist.equals("gallium_softpipe")) &&
+            if (rendererlist.startsWith("mesa_gallium_") &&
                     !"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) continue;
             if (rendererlist.equals("vkgl") &&
                     (!new File(context.getApplicationInfo().nativeLibraryDir, "libVKGL32.so").isFile() ||

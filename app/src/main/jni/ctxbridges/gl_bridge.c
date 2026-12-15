@@ -75,7 +75,8 @@ gl_render_window_t* gl_init_context(gl_render_window_t *share) {
 
     {
         EGLBoolean bindResult;
-        if (pojav_environ->config_renderer == RENDERER_VK_ZINK_EGL ||
+        if (pojav_environ->config_renderer == RENDERER_MESA_GALLIUM_ZINK ||
+            pojav_environ->config_renderer == RENDERER_MESA_GALLIUM_FREEDRENO ||
             !strncmp(pojav_environ->rendererTag, "opengles3_desktopgl", 19))
         {
             printf("EGLBridge: Binding to OpenGL\n");

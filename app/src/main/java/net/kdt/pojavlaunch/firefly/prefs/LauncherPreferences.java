@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
 
+import com.firefly.utils.RendererUtils;
 import com.movtery.utils.UnpackJRE;
 import com.movtery.utils.ZHTools;
 import com.movtery.plugins.renderer.RendererPlugin;
@@ -123,10 +124,9 @@ public class LauncherPreferences {
         PREF_TOUCHCONTROLLER_VIBRATE_LENGTH = DEFAULT_PREF.getInt("touchControllerVibrateLength", 100);
 
         PREF_EXTERNAL_DRIVER = DEFAULT_PREF.getString("externalDriverPlugin", "default");
-        if (PREF_RENDERER.equals("mesa_3d") || PREF_RENDERER.equals("vulkan_zink") ||
-                PREF_RENDERER.matches("opengles3_desktopgl_mesa(2304|2520)") ||
-                PREF_RENDERER.equals("gallium_freedreno") || PREF_RENDERER.equals("gallium_panfrost")) {
-            PREF_RENDERER = "opengles3_desktopgl_mesa2632";
+        String rendererId = RendererUtils.normalizeRendererId(PREF_RENDERER);
+        if (!rendererId.equals(PREF_RENDERER)) {
+            PREF_RENDERER = rendererId;
             DEFAULT_PREF.edit().putString("renderer", PREF_RENDERER).apply();
         }
 

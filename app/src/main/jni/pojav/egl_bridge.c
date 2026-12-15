@@ -68,12 +68,14 @@ extern void updateMonitorSize(int width, int height);
 
 EXTERNAL_API void pojavTerminate() {
     switch (pojav_environ->config_renderer) {
-        case RENDERER_VIRGL_OSM: virglOsmTerminate(); break;
-        case RENDERER_VIRGL_EGL: virglEglTerminate(); break;
-        case RENDERER_SOFTPIPE_EGL: softpipe_egl_terminate(); break;
+        case RENDERER_OSMESA_GALLIUM_VIRGL: virglOsmTerminate(); break;
+        case RENDERER_MESA_GALLIUM_VIRGL: virglEglTerminate(); break;
+        case RENDERER_MESA_GALLIUM_SOFTPIPE: softpipe_egl_terminate(); break;
         case RENDERER_VKGL: vkgl_terminate(); break;
+        case RENDERER_OSMESA_GALLIUM: osm_terminate(); break;
         case RENDERER_GL4ES:
-        case RENDERER_VK_ZINK_EGL: gl_terminate(); break;
+        case RENDERER_MESA_GALLIUM_FREEDRENO:
+        case RENDERER_MESA_GALLIUM_ZINK: gl_terminate(); break;
     }
 }
 
@@ -106,8 +108,8 @@ Java_net_kdt_pojavlaunch_firefly_utils_JREUtils_releaseBridgeWindow(ABI_COMPAT J
 
 EXTERNAL_API void* pojavGetCurrentContext() {
     switch (pojav_environ->config_renderer) {
-        case RENDERER_VIRGL_OSM: return virglOsmGetCurrentContext();
-        case RENDERER_VIRGL_EGL: return virglEglGetCurrentContext();
+        case RENDERER_OSMESA_GALLIUM_VIRGL: return virglOsmGetCurrentContext();
+        case RENDERER_MESA_GALLIUM_VIRGL: return virglEglGetCurrentContext();
         default: return br_get_current ? br_get_current() : NULL;
     }
 }
@@ -146,25 +148,31 @@ int pojavInitOpenGL() {
     if (!renderer) renderer = pojav_environ->rendererTag;
     if (!renderer) return -1;
 
-    if (!strcmp(renderer, "gallium_virgl_osmesa")) {
-        pojav_environ->config_renderer = RENDERER_VIRGL_OSM;
+    if (!strcmp(renderer, "osmesa_gallium_virgl")) {
+        pojav_environ->config_renderer = RENDERER_OSMESA_GALLIUM_VIRGL;
         return virglOsmInit() ? 0 : -1;
     }
-    if (!strcmp(renderer, "gallium_virgl")) {
-        pojav_environ->config_renderer = RENDERER_VIRGL_EGL;
+    if (!strcmp(renderer, "mesa_gallium_virgl")) {
+        pojav_environ->config_renderer = RENDERER_MESA_GALLIUM_VIRGL;
         return virglEglInit() ? 0 : -1;
     }
-    if (!strcmp(renderer, "gallium_softpipe")) {
-        pojav_environ->config_renderer = RENDERER_SOFTPIPE_EGL;
+    if (!strcmp(renderer, "mesa_gallium_softpipe")) {
+        pojav_environ->config_renderer = RENDERER_MESA_GALLIUM_SOFTPIPE;
         set_softpipe_egl_bridge_tbl();
     } else if (!strcmp(renderer, "vkgl")) {
         pojav_environ->config_renderer = RENDERER_VKGL;
         set_vkgl_bridge_tbl();
-    } else if (!strcmp(renderer, "vulkan_zink") ||
-               !strcmp(renderer, "opengles3_desktopgl_mesa2632")) {
-        pojav_environ->config_renderer = RENDERER_VK_ZINK_EGL;
+    } else if (!strcmp(renderer, "mesa_gallium_zink")) {
+        pojav_environ->config_renderer = RENDERER_MESA_GALLIUM_ZINK;
         load_vulkan();
         set_gl_bridge_tbl();
+    } else if (!strcmp(renderer, "mesa_gallium_freedreno")) {
+        pojav_environ->config_renderer = RENDERER_MESA_GALLIUM_FREEDRENO;
+        set_gl_bridge_tbl();
+    } else if (!strncmp(renderer, "osmesa_gallium_", 15)) {
+        pojav_environ->config_renderer = RENDERER_OSMESA_GALLIUM;
+        if (!strcmp(renderer, "osmesa_gallium_zink")) load_vulkan();
+        set_osm_bridge_tbl();
     } else if (!strncmp(renderer, "opengles", 8)) {
         pojav_environ->config_renderer = RENDERER_GL4ES;
         set_gl_bridge_tbl();
@@ -224,16 +232,16 @@ EXTERNAL_API void pojavSetWindowHint(int hint, int value) {
 EXTERNAL_API void pojavSwapBuffers() {
     recordFrame();
     switch (pojav_environ->config_renderer) {
-        case RENDERER_VIRGL_OSM: virglOsmSwapBuffers(); break;
-        case RENDERER_VIRGL_EGL: virglEglSwapBuffers(); break;
+        case RENDERER_OSMESA_GALLIUM_VIRGL: virglOsmSwapBuffers(); break;
+        case RENDERER_MESA_GALLIUM_VIRGL: virglEglSwapBuffers(); break;
         default: if (br_swap_buffers) br_swap_buffers(); break;
     }
 }
 
 EXTERNAL_API void pojavMakeCurrent(void* window) {
     switch (pojav_environ->config_renderer) {
-        case RENDERER_VIRGL_OSM: virglOsmMakeCurrent(window); break;
-        case RENDERER_VIRGL_EGL: virglEglMakeCurrent(window); break;
+        case RENDERER_OSMESA_GALLIUM_VIRGL: virglOsmMakeCurrent(window); break;
+        case RENDERER_MESA_GALLIUM_VIRGL: virglEglMakeCurrent(window); break;
         default: if (br_make_current) br_make_current(window); break;
     }
 }
@@ -241,8 +249,8 @@ EXTERNAL_API void pojavMakeCurrent(void* window) {
 EXTERNAL_API void* pojavCreateContext(void* share) {
     switch (pojav_environ->config_renderer) {
         case RENDERER_VULKAN: return pojav_environ->pojavWindow;
-        case RENDERER_VIRGL_OSM: return virglOsmCreateContext(share);
-        case RENDERER_VIRGL_EGL: return virglEglCreateContext(share);
+        case RENDERER_OSMESA_GALLIUM_VIRGL: return virglOsmCreateContext(share);
+        case RENDERER_MESA_GALLIUM_VIRGL: return virglEglCreateContext(share);
         default: return br_init_context ? br_init_context(share) : NULL;
     }
 }
@@ -282,8 +290,8 @@ Java_org_lwjgl_opengl_GL_getNativeWidthHeight(JNIEnv *env, jobject thiz) { retur
 
 EXTERNAL_API void pojavSwapInterval(int interval) {
     switch (pojav_environ->config_renderer) {
-        case RENDERER_VIRGL_OSM: virglOsmSwapInterval(interval); break;
-        case RENDERER_VIRGL_EGL: virglEglSwapInterval(interval); break;
+        case RENDERER_OSMESA_GALLIUM_VIRGL: virglOsmSwapInterval(interval); break;
+        case RENDERER_MESA_GALLIUM_VIRGL: virglEglSwapInterval(interval); break;
         default: if (br_swap_interval) br_swap_interval(interval); break;
     }
 }

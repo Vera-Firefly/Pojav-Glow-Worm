@@ -13,6 +13,7 @@
         <item name="15">Mesa 26.3.2 Zink EGL (ARM64)</item>
         <item name="16">VirGL OSMesa 24.3.4 (ARM64)</item>
         <item name="17">Softpipe EGL 26.3.2 (ARM64)</item>
+        <item name="18">Freedreno EGL 26.3.2 (Adreno, ARM64)</item>
     </string-array>
 
     <string-array name="graphics_api">
@@ -34,13 +35,14 @@
         <item>opengles2_ptitseb</item> <!-- gl4es ptitseb with OpenGL ES 2 -->
         <item>opengles2_vgpu</item> <!-- Vgpu renderer with OpenGL ES 2 OpenGL 4.4 -->
         <item>opengles2_vgpu_1</item> <!-- Vgpu renderer with OpenGL ES2 OpenGL 3.0 -->
-        <item>gallium_virgl</item> <!-- gallium_virgl with OpenGL ES 3 -->
+        <item>mesa_gallium_virgl</item>
         <item>opengles3_mges</item> <!-- Mobile GL 4.0 with OpenGL ES 3 -->
         <item>opengles3_mggl</item>
         <item>vkgl</item>
-        <item>opengles3_desktopgl_mesa2632</item>
-        <item>gallium_virgl_osmesa</item>
-        <item>gallium_softpipe</item>
+        <item>mesa_gallium_zink</item>
+        <item>osmesa_gallium_virgl</item>
+        <item>mesa_gallium_softpipe</item>
+        <item>mesa_gallium_freedreno</item>
     </string-array>
 
     <string-array name="menu_customcontrol">

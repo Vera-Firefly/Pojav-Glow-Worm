@@ -21,6 +21,7 @@ import android.system.Os;
 import android.util.Log;
 
 import com.firefly.utils.PGWTools;
+import com.firefly.utils.RendererUtils;
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
 import com.movtery.feature.version.VersionInfo;
@@ -285,6 +286,7 @@ public class JREUtils {
                     case "DLOPEN":
                         return;
                     case "POJAV_RENDERER":
+                        envValue = RendererUtils.normalizeRendererId(envValue);
                         envMap.put(envKey, envValue);
                         JREUtils.initRendererTag(envValue);
                         if (envValue.startsWith("opengles")) checkLIBGLESVersion(envMap);
@@ -328,26 +330,25 @@ public class JREUtils {
     }
 
     private static boolean isBundledMesa() {
-        return "vulkan_zink".equals(LOCAL_RENDERER) ||
-                "gallium_virgl".equals(LOCAL_RENDERER) || "gallium_virgl_osmesa".equals(LOCAL_RENDERER) ||
-                "gallium_softpipe".equals(LOCAL_RENDERER) || "opengles3_desktopgl_mesa2632".equals(LOCAL_RENDERER);
+        return "mesa_gallium_freedreno".equals(LOCAL_RENDERER) || "mesa_gallium_zink".equals(LOCAL_RENDERER) ||
+                "mesa_gallium_virgl".equals(LOCAL_RENDERER) || "osmesa_gallium_virgl".equals(LOCAL_RENDERER) ||
+                "mesa_gallium_softpipe".equals(LOCAL_RENDERER);
     }
 
     private static boolean usesBundledEgl() {
-        return isBundledMesa() && !"gallium_virgl_osmesa".equals(LOCAL_RENDERER);
+        return isBundledMesa() && LOCAL_RENDERER.startsWith("mesa_gallium_");
     }
 
     private static void configureBundledMesa(Map<String, String> envMap) {
         boolean egl = usesBundledEgl();
-        String driver = LOCAL_RENDERER.startsWith("gallium_virgl") ? "gallium_virgl" :
-                ("gallium_softpipe".equals(LOCAL_RENDERER) ? "gallium_softpipe" : "gallium_zink");
-        boolean virgl = "gallium_virgl".equals(driver);
-        boolean zink = "gallium_zink".equals(driver) || "vulkan_zink".equals(driver);
+        String driver = LOCAL_RENDERER.substring(LOCAL_RENDERER.indexOf("gallium_") + "gallium_".length());
+        boolean virgl = "virgl".equals(driver);
+        boolean zink = "zink".equals(driver);
         envMap.put("POJAV_RENDERER", LOCAL_RENDERER);
         JREUtils.initRendererTag(LOCAL_RENDERER);
-        envMap.put("GALLIUM_DRIVER", virgl ? "virpipe" : (zink ? "zink" : driver.replace("gallium_", "")));
+        envMap.put("GALLIUM_DRIVER", virgl ? "virpipe" : driver);
         envMap.put("MESA_GLSL_CACHE_DIR", Tools.DIR_CACHE.getAbsolutePath());
-        envMap.put("force_glsl_extensions_warn", "true");
+        envMap.put("allow_glsl_legacy_compatibility", "true");
         envMap.put("allow_higher_compat_version", "true");
         envMap.put("allow_glsl_extension_directive_midshader", "true");
         if (virgl) {
@@ -355,9 +356,11 @@ public class JREUtils {
             envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
             envMap.put("SWRAST_NO_PRESENT", "true");
             envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "virpipe");
-        } else if ("gallium_softpipe".equals(driver)) {
+        } else if ("softpipe".equals(driver)) {
             envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
             envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "swrast");
+        } else if ("freedreno".equals(driver)) {
+            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "kgsl");
         } else if (zink) {
             envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
         }
@@ -496,7 +499,7 @@ public class JREUtils {
         }
 
         if (usesBundledEgl()) {
-            if ("gallium_virgl".equals(LOCAL_RENDERER)) {
+            if ("mesa_gallium_virgl".equals(LOCAL_RENDERER)) {
                 if (!dlopen(NATIVE_LIB_DIR + "/libvirgl_test_server.so"))
                     throw new IllegalStateException("Failed to load VirGL vtest server");
             }

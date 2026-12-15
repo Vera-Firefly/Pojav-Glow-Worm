@@ -1,3 +1,7 @@
+//
+// Created by Vera-Firefly on 03.10.2026.
+//
+
 #ifndef POJAV_VKGL_BRIDGE_H
 #define POJAV_VKGL_BRIDGE_H
 

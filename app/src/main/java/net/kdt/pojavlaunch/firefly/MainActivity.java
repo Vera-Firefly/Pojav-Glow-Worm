@@ -51,6 +51,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.fifthlight.touchcontroller.TouchControllerInputView;
 import com.fifthlight.touchcontroller.TouchControllerUtils;
 import com.firefly.utils.ListUtils;
+import com.firefly.utils.RendererUtils;
 import com.firefly.utils.PGWTools;
 import com.firefly.utils.ResolutionAdjuster;
 import com.kdt.LoggerView;
@@ -421,10 +422,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         if (Tools.LOCAL_RENDERER == null)
             Tools.LOCAL_RENDERER = LauncherPreferences.PREF_RENDERER;
 
-        if (Tools.LOCAL_RENDERER.equals("mesa_3d") || Tools.LOCAL_RENDERER.equals("vulkan_zink") ||
-                Tools.LOCAL_RENDERER.matches("opengles3_desktopgl_mesa(2304|2520)") ||
-                Tools.LOCAL_RENDERER.equals("gallium_freedreno") || Tools.LOCAL_RENDERER.equals("gallium_panfrost"))
-            Tools.LOCAL_RENDERER = "opengles3_desktopgl_mesa2632";
+        Tools.LOCAL_RENDERER = RendererUtils.normalizeRendererId(Tools.LOCAL_RENDERER);
 
         ModCheckResult result = Tools.ENABLE_MODS_CHECK ? ModCheckResult.loadFrom(this) : null;
 

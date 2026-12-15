@@ -26,8 +26,9 @@ void (*glClear_p) (GLbitfield mask);
 void (*glReadPixels_p) (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void* data);
 void (*glReadBuffer_p) (GLenum mode);
 
-bool is_renderer_vulkan() {
-    return pojav_environ->config_renderer == RENDERER_VIRGL_OSM;
+static bool uses_osmesa() {
+    return pojav_environ->config_renderer == RENDERER_OSMESA_GALLIUM_VIRGL ||
+           pojav_environ->config_renderer == RENDERER_OSMESA_GALLIUM;
 }
 
 char* construct_main_path(const char* mesa_name, const char* pojav_native_dir) {
@@ -43,7 +44,7 @@ char* construct_main_path(const char* mesa_name, const char* pojav_native_dir) {
 }
 
 void dlsym_OSMesa() {
-    if (!is_renderer_vulkan()) return;
+    if (!uses_osmesa()) return;
 
     char* mesa_name = getenv("LIB_MESA_NAME");
     char* pojav_native_dir = getenv("POJAV_NATIVEDIR");
@@ -72,7 +73,8 @@ void dlsym_OSMesa() {
     OSMesaGetCurrentContext_p = OSMGetProcAddress(dl_handle, "OSMesaGetCurrentContext");
     OSMesaCreateContext_p = OSMGetProcAddress(dl_handle, "OSMesaCreateContext");
     OSMesaDestroyContext_p = OSMGetProcAddress(dl_handle, "OSMesaDestroyContext");
-    OSMesaFlushFrontbuffer_p = OSMGetProcAddress(dl_handle, "OSMesaFlushFrontbuffer");
+    /* Legacy extension: modern OSMesa does not export it. */
+    OSMesaFlushFrontbuffer_p = dlsym(dl_handle, "OSMesaFlushFrontbuffer");
     OSMesaPixelStore_p = OSMGetProcAddress(dl_handle, "OSMesaPixelStore");
     glGetString_p = OSMGetProcAddress(dl_handle, "glGetString");
     glClearColor_p = OSMGetProcAddress(dl_handle, "glClearColor");
