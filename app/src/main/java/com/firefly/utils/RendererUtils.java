@@ -34,19 +34,4 @@ public class RendererUtils {
         return ids;
     }
 
-    private static final Set<String> GALLIUM_RENDERERS = Set.of(
-    "virgl", "zink", "freedreno", "panfrost", "softpipe", "llvmpipe"
-    );
-
-    public static boolean isGalliumRenderer(String envValue) {
-        return GALLIUM_RENDERERS.stream().anyMatch(envValue::contains);
-    }
-
-    public static String getGalliumRenderer(String envValue) {
-        return GALLIUM_RENDERERS.stream()
-                .filter(envValue::contains)
-                .findFirst()
-                .orElse("zink");
-    }
-
 }

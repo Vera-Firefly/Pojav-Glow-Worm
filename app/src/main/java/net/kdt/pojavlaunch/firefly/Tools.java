@@ -126,7 +126,6 @@ public final class Tools {
     public static File FILE_PROFILE_PATH;
     public static String MULTIRT_HOME;
     public static String LOCAL_RENDERER = null;
-    public static String BRIDGE_CONFIG;
     public static int DEVICE_ARCHITECTURE;
     public static final String LAUNCHERPROFILES_RTPREFIX = "pojav://";
 
@@ -143,15 +142,11 @@ public final class Tools {
 
     public static String MOD_RUNTIME_DIR = null;
 
-    public static String DRIVER_MODEL = null;
-    public static String MESA_LIBS = null;
     public static String RENDERER_DIR = null;
     public static String NG_GL4ES_DIR = null;
     public static String MOBILEGLES_DIR = null;
     public static String MOBILEGL_DIR = null;
     public static String MESA_EGL_DIR = null;
-    public static String LOADER_OVERRIDE = null;
-    public static String LIBGL_GL = null;
 
     public static boolean ENABLE_MODS_CHECK = true;
 
@@ -262,7 +257,6 @@ public final class Tools {
 
         // Select the appropriate openGL version
         OldVersionsUtils.selectOpenGlVersion(versionInfo);
-
 
         String launchClassPath = generateLaunchClassPath(versionInfo, versionId);
 
@@ -456,7 +450,6 @@ public final class Tools {
             Log.e("CheckForProfileKey", "Failed to determine profile creation date, using \"mojang\"", e);
         }
 
-
         Map<String, String> varArgMap = new ArrayMap<>();
         varArgMap.put("auth_session", profile.accessToken); // For legacy versions of MC
         varArgMap.put("auth_access_token", profile.accessToken);
@@ -525,7 +518,6 @@ public final class Tools {
         return ProfilePathHome.getVersionsHome() + "/" + version + "/" + version + ".jar";
     }
 
-
     private final static boolean isClientFirst = false;
 
     public static String generateLaunchClassPath(JMinecraftVersionList.Version info, String actualname) {
@@ -549,7 +541,6 @@ public final class Tools {
 
         return finalClasspath.toString();
     }
-
 
     public static DisplayMetrics getDisplayMetrics(Activity activity) {
         DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -775,7 +766,6 @@ public final class Tools {
         // Add your Context-related rage here
         ContextExecutor.execute(new ShowErrorActivity.RemoteErrorTask(e, rolledMessage));
     }
-
 
     public static void dialogOnUiThread(final Activity activity, final CharSequence title, final CharSequence message) {
         activity.runOnUiThread(() -> dialog(activity, title, message));
@@ -1016,7 +1006,6 @@ public final class Tools {
         void updateProgress(int curr, int max);
     }
 
-
     public static boolean compareSHA1(File f, String sourceSHA) {
         try {
             String sha1_dst;
@@ -1173,7 +1162,6 @@ public final class Tools {
         intent.putExtra("modUri", uri);
         activity.startActivity(intent);
     }
-
 
     public static void installRuntimeFromUri(Context context, Uri uri) {
         sExecutorService.execute(() -> {

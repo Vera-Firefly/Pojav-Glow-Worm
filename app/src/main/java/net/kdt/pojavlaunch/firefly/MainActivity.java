@@ -421,20 +421,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         if (Tools.LOCAL_RENDERER == null)
             Tools.LOCAL_RENDERER = LauncherPreferences.PREF_RENDERER;
 
-        if (Tools.MESA_LIBS == null)
-            Tools.MESA_LIBS = LauncherPreferences.PREF_MESA_LIB;
-
-        if (Tools.DRIVER_MODEL == null)
-            Tools.DRIVER_MODEL = LauncherPreferences.PREF_DRIVER_MODEL;
-
-        if (Tools.LOADER_OVERRIDE == null)
-            Tools.LOADER_OVERRIDE = LauncherPreferences.PREF_LOCAL_LOADER_OVERRIDE;
-
-        if (Tools.BRIDGE_CONFIG == null)
-            Tools.BRIDGE_CONFIG = LauncherPreferences.PREF_BRIDGE_CONFIG;
-
-        if (Tools.LIBGL_GL == null)
-            Tools.LIBGL_GL = LauncherPreferences.PREF_LIBGL_GL;
+        if (Tools.LOCAL_RENDERER.equals("mesa_3d") || Tools.LOCAL_RENDERER.equals("vulkan_zink") ||
+                Tools.LOCAL_RENDERER.matches("opengles3_desktopgl_mesa(2304|2520)") ||
+                Tools.LOCAL_RENDERER.equals("gallium_freedreno") || Tools.LOCAL_RENDERER.equals("gallium_panfrost"))
+            Tools.LOCAL_RENDERER = "opengles3_desktopgl_mesa2632";
 
         ModCheckResult result = Tools.ENABLE_MODS_CHECK ? ModCheckResult.loadFrom(this) : null;
 

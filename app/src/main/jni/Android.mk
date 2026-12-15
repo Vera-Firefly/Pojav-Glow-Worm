@@ -16,8 +16,7 @@ include $(CLEAR_VARS)
 LOCAL_LDLIBS := -ldl -llog -landroid
 LOCAL_MODULE := br_common
 LOCAL_SRC_FILES := \
-    environ/environ.c \
-    common/bridge_common.c 
+    environ/environ.c
 include $(BUILD_SHARED_LIBRARY)
 
 
@@ -58,14 +57,11 @@ LOCAL_SRC_FILES := \
     ctxbridges/br_loader.c \
     ctxbridges/gl_bridge.c \
     ctxbridges/vkgl_bridge.c \
-    ctxbridges/osm_ctx.c \
-    ctxbridges/osm_bridge.c \
-    ctxbridges/osm_bridge_xxx1.c \
-    ctxbridges/osm_bridge_xxx2.c \
-    ctxbridges/osm_bridge_xxx3.c \
     ctxbridges/egl_loader.c \
     ctxbridges/osmesa_loader.c \
-    ctxbridges/swap_interval_no_egl.c \
+    ctxbridges/virgl_egl_bridge.c \
+    ctxbridges/softpipe_egl_bridge.c \
+    ctxbridges/virgl_osmesa_bridge.c \
     ctxbridges/virgl_bridge.c
 
 include $(BUILD_SHARED_LIBRARY)

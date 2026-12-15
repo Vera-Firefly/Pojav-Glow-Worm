@@ -28,12 +28,7 @@ public class LauncherPreferences {
     public static SharedPreferences DEFAULT_PREF;
     public static String PREF_RENDERER = "opengles2";
     public static String PREF_GRAPHICS_API = "default_opengl";
-    public static String PREF_MESA_LIB = "default";
     public static String PREF_EXTERNAL_DRIVER = "default";
-    public static String PREF_DRIVER_MODEL = "gallium_zink";
-    public static String PREF_BRIDGE_CONFIG = "default";
-    public static String PREF_LOCAL_LOADER_OVERRIDE = "kgsl";
-    public static String PREF_LIBGL_GL = "default";
 
     public static boolean PREF_HIDE_SIDEBAR = false;
     public static boolean PREF_IGNORE_NOTCH = false;
@@ -70,31 +65,17 @@ public class LauncherPreferences {
     public static float PREF_DEADZONE_SCALE = 1f;
     public static boolean PREF_ZINK_PREFER_SYSTEM_DRIVER = false;
 
-    public static boolean PREF_EXP_SETUP = false;
-
-    public static boolean PREF_INITIAL_FRAMEBUFFER = false;
-    public static boolean PREF_GL_INITIAL_FRAMEBUFFER = false;
-    public static boolean PREF_EXP_ENABLE_SYSTEM = true;
-    public static boolean PREF_EXP_ENABLE_SPECIFIC = false;
-    public static boolean PREF_EXP_ENABLE_CUSTOM = false;
-    public static boolean PREF_LOADER_OVERRIDE = false;
-    public static boolean PREF_USE_DRM_SHIM = false;
-    public static boolean FIX_Q3_BEHAVIOR = false;
-
     public static boolean PREF_SKIP_NOTIFICATION_PERMISSION_CHECK = false;
     public static boolean PREF_VSYNC_IN_ZINK = true;
 
     public static boolean PREF_FORCE_ENABLE_TOUCHCONTROLLER = false;
     public static int PREF_TOUCHCONTROLLER_VIBRATE_LENGTH = 100;
 
-    public static String PREF_MESA_GL_VERSION;
-    public static String PREF_MESA_GLSL_VERSION;
     public static boolean PREF_ENABLE_LOG_OUTPUT = false;
     public static boolean PREF_QUIT_LAUNCHER = true;
     public static boolean PREF_AUTOMATICALLY_SET_GAME_LANGUAGE = true;
     public static boolean PREF_GAME_LANGUAGE_OVERRIDDEN = false;
     public static String PREF_GAME_LANGUAGE = ZHTools.getSystemLanguage();
-    public static boolean PREF_MESA_INFO = false;
     public static boolean PREF_VERSION_ISOLATION = true;
 
     public static void loadPreferences(Context ctx) {
@@ -141,26 +122,13 @@ public class LauncherPreferences {
         PREF_FORCE_ENABLE_TOUCHCONTROLLER = DEFAULT_PREF.getBoolean("forceEnableTouchController", false);
         PREF_TOUCHCONTROLLER_VIBRATE_LENGTH = DEFAULT_PREF.getInt("touchControllerVibrateLength", 100);
 
-        PREF_BRIDGE_CONFIG = DEFAULT_PREF.getString("configBridge", "default");
-        PREF_INITIAL_FRAMEBUFFER = DEFAULT_PREF.getBoolean("InitialFrameBuffer", false);
-        PREF_GL_INITIAL_FRAMEBUFFER = DEFAULT_PREF.getBoolean("glInitialFrameBuffer", false);
-        PREF_MESA_INFO = DEFAULT_PREF.getBoolean("osmesaInfo", false);
-        PREF_EXP_ENABLE_SYSTEM = DEFAULT_PREF.getBoolean("ebSystem", true);
-        PREF_EXP_ENABLE_SPECIFIC = DEFAULT_PREF.getBoolean("ebSpecific", false);
-        PREF_EXP_ENABLE_CUSTOM = DEFAULT_PREF.getBoolean("ebCustom", false);
-        PREF_LOADER_OVERRIDE = DEFAULT_PREF.getBoolean("ebChooseMldo", false);
-        PREF_USE_DRM_SHIM = DEFAULT_PREF.getBoolean("ebDrmShim", false);
-        FIX_Q3_BEHAVIOR = DEFAULT_PREF.getBoolean("q3behavior", false);
-
-        PREF_EXP_SETUP = DEFAULT_PREF.getBoolean("ExperimentalSetup", false);
-        PREF_MESA_LIB = DEFAULT_PREF.getString("CMesaLibrary", "default");
         PREF_EXTERNAL_DRIVER = DEFAULT_PREF.getString("externalDriverPlugin", "default");
-        PREF_DRIVER_MODEL = DEFAULT_PREF.getString("CDriverModels", "gallium_zink");
-        PREF_LOCAL_LOADER_OVERRIDE = DEFAULT_PREF.getString("ChooseMldo", "kgsl");
-        PREF_LIBGL_GL = DEFAULT_PREF.getString("CLibglGL", "default");
-
-        PREF_MESA_GL_VERSION = DEFAULT_PREF.getString("mesaGLVersion", "4.6");
-        PREF_MESA_GLSL_VERSION = DEFAULT_PREF.getString("mesaGLSLVersion", "460");
+        if (PREF_RENDERER.equals("mesa_3d") || PREF_RENDERER.equals("vulkan_zink") ||
+                PREF_RENDERER.matches("opengles3_desktopgl_mesa(2304|2520)") ||
+                PREF_RENDERER.equals("gallium_freedreno") || PREF_RENDERER.equals("gallium_panfrost")) {
+            PREF_RENDERER = "opengles3_desktopgl_mesa2632";
+            DEFAULT_PREF.edit().putString("renderer", PREF_RENDERER).apply();
+        }
 
         PREF_ENABLE_LOG_OUTPUT = DEFAULT_PREF.getBoolean("enableLogOutput", false);
         PREF_QUIT_LAUNCHER = DEFAULT_PREF.getBoolean("quitLauncher", true);

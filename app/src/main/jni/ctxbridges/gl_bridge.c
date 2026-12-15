@@ -11,6 +11,7 @@
 #include "environ/environ.h"
 #include "gl_bridge.h"
 #include "egl_loader.h"
+#include "renderer_config.h"
 
 #define TAG __FILE_NAME__
 #include "pojav/log.h"
@@ -74,7 +75,8 @@ gl_render_window_t* gl_init_context(gl_render_window_t *share) {
 
     {
         EGLBoolean bindResult;
-        if (!strncmp(pojav_environ->rendererTag, "opengles3_desktopgl", 19))
+        if (pojav_environ->config_renderer == RENDERER_VK_ZINK_EGL ||
+            !strncmp(pojav_environ->rendererTag, "opengles3_desktopgl", 19))
         {
             printf("EGLBridge: Binding to OpenGL\n");
             bindResult = eglBindAPI_p(EGL_OPENGL_API);
@@ -82,7 +84,7 @@ gl_render_window_t* gl_init_context(gl_render_window_t *share) {
             printf("EGLBridge: Binding to OpenGL ES\n");
             bindResult = eglBindAPI_p(EGL_OPENGL_ES_API);
         }
-        if (!bindResult) printf("EGLBridge: bind failed: %p\n", eglGetError_p());
+        if (!bindResult) printf("EGLBridge: bind failed: %04x\n", eglGetError_p());
     }
 
     int libgl_es = strtol(getenv("LIBGL_ES"), NULL, 0);
@@ -136,8 +138,7 @@ void gl_make_current(gl_render_window_t* bundle) {
 
     if (pojav_environ->mainWindowBundle == NULL)
     {
-        if (getenv("BRIDGE_CONFIG") != NULL) pojav_environ->mainWindowBundle = bundle;
-        else pojav_environ->mainWindowBundle = (basic_render_window_t*)bundle;
+        pojav_environ->mainWindowBundle = (basic_render_window_t*)bundle;
 
         LOGI("Main window bundle is now %p", pojav_environ->mainWindowBundle);
         pojav_environ->mainWindowBundle->newNativeSurface = pojav_environ->pojavWindow;
@@ -161,8 +162,7 @@ void gl_make_current(gl_render_window_t* bundle) {
         if (hasSetMainWindow) {
             pojav_environ->mainWindowBundle->newNativeSurface = NULL;
 
-            if (getenv("BRIDGE_CONFIG") != NULL) gl_swap_surface(pojav_environ->mainWindowBundle);
-            else gl_swap_surface((gl_render_window_t*)pojav_environ->mainWindowBundle);
+            gl_swap_surface((gl_render_window_t*)pojav_environ->mainWindowBundle);
 
             pojav_environ->mainWindowBundle = NULL;
         }
@@ -231,4 +231,21 @@ Java_org_lwjgl_opengl_PojavRendererInit_nativeInitGl4esInternals(JNIEnv *env, jc
     }
 
 #undef GETSYM
+}
+
+void gl_terminate(void) {
+    if (g_EglDisplay == EGL_NO_DISPLAY) return;
+    eglMakeCurrent_p(g_EglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (currentBundle) {
+        if (currentBundle->surface) eglDestroySurface_p(g_EglDisplay, currentBundle->surface);
+        if (currentBundle->context) eglDestroyContext_p(g_EglDisplay, currentBundle->context);
+        if (currentBundle->nativeSurface) ANativeWindow_release(currentBundle->nativeSurface);
+        if (pojav_environ->mainWindowBundle == (basic_render_window_t *)currentBundle)
+            pojav_environ->mainWindowBundle = NULL;
+        free(currentBundle);
+        currentBundle = NULL;
+    }
+    eglTerminate_p(g_EglDisplay);
+    eglReleaseThread_p();
+    g_EglDisplay = EGL_NO_DISPLAY;
 }

@@ -35,7 +35,6 @@ struct pojav_environ_s {
     basic_render_window_t* mainWindowBundle;
     const char *rendererTag;
     int config_renderer;
-    int bridge_config;
     bool force_vsync;
     atomic_size_t eventCounter; // Count the number of events to be pumped out
     GLFWInputEvent events[EVENT_WINDOW_SIZE];

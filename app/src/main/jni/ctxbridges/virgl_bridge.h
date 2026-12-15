@@ -1,21 +1,24 @@
-//
-// Created by Vera-Firefly on 20.08.2024.
-//
-
 #ifndef VIRGL_BRIDGE_H
 #define VIRGL_BRIDGE_H
-
-#include <android/native_window.h>
-#include <android/native_window_jni.h>
-#include "osmesa_loader.h"
-
-bool loadSymbolsVirGL();
-int virglInit();
-void* virglCreateContext(void* contextSrc);
-void* virglGetCurrentContext();
-void virglMakeCurrent(void* window);
-void virglSwapBuffers();
-void virglSwapInterval(int interval);
-void virglTerminate(void);
-
-#endif //VIRGL_BRIDGE_H
+#include <stdbool.h>
+#include <stdint.h>
+bool virglServerLoad(void);
+int virglServerStart(void);
+void virglServerPresent(uint32_t handle);
+void virglServerInterval(int interval);
+void virglServerStop(void);
+int virglEglInit(void);
+void *virglEglCreateContext(void *share);
+void *virglEglGetCurrentContext(void);
+void virglEglMakeCurrent(void *context);
+void virglEglSwapBuffers(void);
+void virglEglSwapInterval(int interval);
+void virglEglTerminate(void);
+int virglOsmInit(void);
+void *virglOsmCreateContext(void *share);
+void *virglOsmGetCurrentContext(void);
+void virglOsmMakeCurrent(void *context);
+void virglOsmSwapBuffers(void);
+void virglOsmSwapInterval(int interval);
+void virglOsmTerminate(void);
+#endif

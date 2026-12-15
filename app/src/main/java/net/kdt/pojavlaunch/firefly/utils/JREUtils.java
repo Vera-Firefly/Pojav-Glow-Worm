@@ -6,12 +6,7 @@ import static net.kdt.pojavlaunch.firefly.Architecture.ARCH_X86;
 import static net.kdt.pojavlaunch.firefly.Architecture.is64BitsDevice;
 import static net.kdt.pojavlaunch.firefly.Tools.MOD_RUNTIME_DIR;
 import static net.kdt.pojavlaunch.firefly.Tools.PGW_VERSION_CODE;
-import static net.kdt.pojavlaunch.firefly.Tools.BRIDGE_CONFIG;
-import static net.kdt.pojavlaunch.firefly.Tools.DRIVER_MODEL;
-import static net.kdt.pojavlaunch.firefly.Tools.LOADER_OVERRIDE;
 import static net.kdt.pojavlaunch.firefly.Tools.LOCAL_RENDERER;
-import static net.kdt.pojavlaunch.firefly.Tools.MESA_LIBS;
-import static net.kdt.pojavlaunch.firefly.Tools.LIBGL_GL;
 import static net.kdt.pojavlaunch.firefly.Tools.NATIVE_LIB_DIR;
 import static net.kdt.pojavlaunch.firefly.Tools.currentDisplayMetrics;
 import static net.kdt.pojavlaunch.firefly.Tools.shareLog;
@@ -25,9 +20,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
 
-import com.firefly.utils.MesaUtils;
 import com.firefly.utils.PGWTools;
-import com.firefly.utils.RendererUtils;
 import com.jakewharton.processphoenix.ProcessPhoenix;
 
 import com.movtery.feature.version.VersionInfo;
@@ -74,8 +67,6 @@ public class JREUtils {
 
     public static String LD_LIBRARY_PATH;
     public static String jvmLibraryPath;
-    private static final String glVersion = PREF_MESA_GL_VERSION;
-    private static final String glslVersion = PREF_MESA_GLSL_VERSION;
 
     public static String findInLdLibPath(String libName) {
         if (Os.getenv("LD_LIBRARY_PATH") == null) {
@@ -237,27 +228,12 @@ public class JREUtils {
 
         if (PGW_VERSION_CODE != null)
             envMap.put("PGW_VERSION_CODE", PGW_VERSION_CODE);
-        if (Tools.BRIDGE_CONFIG != null)
-            envMap.put("BRIDGE_CONFIG", BRIDGE_CONFIG);
         if (PREF_DUMP_SHADERS)
             envMap.put("LIBGL_VGPU_DUMP", "1");
         if (PREF_ZINK_PREFER_SYSTEM_DRIVER)
             envMap.put("POJAV_ZINK_PREFER_SYSTEM_DRIVER", "1");
         if (PREF_VSYNC_IN_ZINK)
             envMap.put("ALLOW_VSYNC_IN_ZINK", "1");
-        if (PREF_EXP_SETUP)
-            envMap.put("ALLOW_GL_EXP", "1");
-        if (BRIDGE_CONFIG != null)
-        {
-            if (PREF_INITIAL_FRAMEBUFFER && !BRIDGE_CONFIG.equals("default") && !BRIDGE_CONFIG.equals("xxx3"))
-                envMap.put("OSM_INITIAL_FRAMEBUFFER", "1");
-        }
-        if (PREF_INITIAL_FRAMEBUFFER && PREF_GL_INITIAL_FRAMEBUFFER)
-            envMap.put("GL_WORKAROUND_FRAMEBUFFER", "1");
-        if (FIX_Q3_BEHAVIOR)
-            envMap.put("FD_DEV_FEATURES", "enable_tp_ubwc_flag_hint=1");
-        if (PREF_MESA_INFO)
-            envMap.put("OUTPUT_MESA_INFO", "1");
         if (Tools.deviceHasHangingLinker())
             envMap.put("POJAV_EMUI_ITERATOR_MITIGATE", "1");
         if (FFmpegPlugin.isAvailable)
@@ -265,6 +241,7 @@ public class JREUtils {
     }
 
     private static void setRendererEnv(Map<String, String> envMap) {
+        envMap.put("POJAV_RENDERER", LOCAL_RENDERER);
         if ("vkgl".equals(LOCAL_RENDERER)) {
             envMap.put("POJAV_RENDERER", "vkgl");
             envMap.put("POJAVEXEC_EGL", NATIVE_LIB_DIR + "/libVKGL32_EGL.so");
@@ -272,7 +249,6 @@ public class JREUtils {
             JREUtils.initRendererTag("vkgl");
             return;
         }
-        String eglName = null;
 
         if (LOCAL_RENDERER.startsWith("opengles2"))
         {
@@ -300,27 +276,6 @@ public class JREUtils {
             envMap.put("LIBGL_GLES", Tools.MOBILEGLES_DIR + "/libmobileglues.so");
         }
 
-        if (LOCAL_RENDERER.startsWith("opengles3_desktopgl_mesa"))
-        {
-            if (LOCAL_RENDERER.endsWith("2632"))
-                eglName = Tools.MESA_EGL_DIR + "2632/libEGL.so";
-            if (LOCAL_RENDERER.endsWith("2520"))
-                eglName = Tools.MESA_EGL_DIR + "2520/libEGL.so";
-
-            if (LOCAL_RENDERER.endsWith("2304"))
-            {
-                envMap.put("LIBGL_DRIVERS_PATH", Tools.MESA_EGL_DIR + "2304");
-                eglName = Tools.MESA_EGL_DIR + "2304/libEGL.so";
-            }
-
-            envMap.put("LIBGL_ES", "2");
-            envMap.put("mesa_glthread", "true");
-            envMap.put("GALLIUM_DRIVER", "zink");
-            envMap.put("MESA_GL_VERSION_OVERRIDE", "4.6");
-            envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");
-            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
-        }
-
         RendererPlugin.Renderer customRenderer = RendererPlugin.getSelectedRenderer();
         if (customRenderer != null && LOCAL_RENDERER.equals(customRenderer.getIdName())) {
             customRenderer.getEnv().forEach(envPair -> {
@@ -330,18 +285,9 @@ public class JREUtils {
                     case "DLOPEN":
                         return;
                     case "POJAV_RENDERER":
-                        if (envValue.startsWith("opengles")) {
-                            checkLIBGLESVersion(envMap);
-                            JREUtils.initRendererTag(envValue);
-                        } else {
-                            envMap.put("LIBGL_ES", "3");
-                            if (!RendererUtils.isGalliumRenderer(envValue)) {
-                                JREUtils.initRendererTag(envValue);
-                            } else {
-                                JREUtils.initRendererTag("mesa_3d");
-                                envMap.put("LOCAL_DRIVER_MODEL", "gallium_" + RendererUtils.getGalliumRenderer(envValue));
-                            }
-                        }
+                        envMap.put(envKey, envValue);
+                        JREUtils.initRendererTag(envValue);
+                        if (envValue.startsWith("opengles")) checkLIBGLESVersion(envMap);
                         break;
                     case "LIB_MESA_NAME":
                     case "MESA_LIBRARY":
@@ -353,135 +299,16 @@ public class JREUtils {
                 }
             });
             String customEglName = customRenderer.getEglName();
-            eglName = (customEglName.startsWith("/")) ? customRenderer.getPath() + customEglName : customEglName;
+            String eglName = (customEglName.startsWith("/")) ? customRenderer.getPath() + customEglName : customEglName;
             envMap.put("POJAVEXEC_EGL", eglName);
             return;
         }
 
-        if (eglName != null) envMap.put("POJAVEXEC_EGL", eglName);
-
-        if (!LOCAL_RENDERER.startsWith("opengles")) {
-            envMap.put("MESA_GLSL_CACHE_DIR", Tools.DIR_CACHE.getAbsolutePath());
-            envMap.put("force_glsl_extensions_warn", "true");
-            envMap.put("allow_higher_compat_version", "true");
-            envMap.put("allow_glsl_extension_directive_midshader", "true");
-        } else {
-            JREUtils.initRendererTag(LOCAL_RENDERER);
-            if (LIBGL_GL != null && !LIBGL_GL.equals("default"))
-                envMap.put("LIBGL_GL", LIBGL_GL);
+        if (isBundledMesa()) {
+            configureBundledMesa(envMap);
+            return;
         }
-
-        if (!LOCAL_RENDERER.startsWith("opengles") && !PREF_EXP_SETUP) {
-            switch (LOCAL_RENDERER) {
-                case "vulkan_zink":
-                    JREUtils.initRendererTag("mesa_3d");
-                    envMap.put("LOCAL_DRIVER_MODEL", "gallium_zink");
-                    envMap.put("MESA_GL_VERSION_OVERRIDE", "4.6");
-                    envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");
-                break;
-                case "gallium_virgl":
-                case "gallium_virgl_osmesa":
-                    JREUtils.initRendererTag("mesa_3d");
-                    envMap.put("LOCAL_DRIVER_MODEL", "gallium_virgl");
-                    envMap.put("MESA_GL_VERSION_OVERRIDE", "4.3");
-                    envMap.put("MESA_GLSL_VERSION_OVERRIDE", "430");
-                    envMap.put("VTEST_SOCKET_NAME", new File(Tools.DIR_CACHE, ".virgl_test").getAbsolutePath());
-                break;
-                case "gallium_freedreno":
-                    JREUtils.initRendererTag("mesa_3d");
-                    envMap.put("LOCAL_DRIVER_MODEL", "gallium_freedreno");
-                    envMap.put("LOCAL_LOADER_OVERRIDE", "kgsl");
-                break;
-                case "gallium_panfrost":
-                    JREUtils.initRendererTag("mesa_3d");
-                    envMap.put("LOCAL_DRIVER_MODEL", "gallium_panfrost");
-                    envMap.put("MESA_DISK_CACHE_SINGLE_FILE", "true");
-                break;
-                default:
-                    JREUtils.initRendererTag(LOCAL_RENDERER);
-                    break;
-            }
-            envMap.put("LIB_MESA_NAME", loadGraphicsLibrary());
-        }
-
-        if (LOCAL_RENDERER.equals("mesa_3d")) {
-            if (PREF_EXP_ENABLE_SPECIFIC) {
-                switch (DRIVER_MODEL) {
-                    case "gallium_zink":
-                    case "gallium_freedreno":
-                    case "gallium_softpipe":
-                    case "gallium_llvmpipe":
-                        envMap.put("MESA_GL_VERSION_OVERRIDE", "4.6");
-                        envMap.put("MESA_GLSL_VERSION_OVERRIDE", "460");
-                    break;
-                    case "gallium_virgl": {
-                        envMap.put("MESA_GL_VERSION_OVERRIDE", "4.3");
-                        envMap.put("MESA_GLSL_VERSION_OVERRIDE", "430");
-                    }
-                    break;
-                    case "gallium_panfrost": {
-                        envMap.put("MESA_GL_VERSION_OVERRIDE", "3.3");
-                        envMap.put("MESA_GLSL_VERSION_OVERRIDE", "330");
-                    }
-                    break;
-                }
-            } else if (PREF_EXP_ENABLE_CUSTOM) {
-                envMap.put("MESA_GL_VERSION_OVERRIDE", glVersion);
-                envMap.put("MESA_GLSL_VERSION_OVERRIDE", glslVersion);
-            }
-
-            if (PREF_LOADER_OVERRIDE && DRIVER_MODEL.equals("gallium_freedreno")) {
-                switch (LOADER_OVERRIDE) {
-                    case "kgsl":
-                        envMap.put("LOCAL_LOADER_OVERRIDE", "kgsl");
-                        break;
-                    case "msm":
-                        envMap.put("LOCAL_LOADER_OVERRIDE", "msm");
-                        break;
-                    case "virtio_gpu":
-                        envMap.put("LOCAL_LOADER_OVERRIDE", "virtio_gpu");
-                        break;
-                    default:
-                        envMap.put("LOCAL_LOADER_OVERRIDE", "kgsl");
-                        break;
-                }
-            }
-
-            if (PREF_USE_DRM_SHIM)
-                envMap.put("LD_PRELOAD", NATIVE_LIB_DIR + getDrmShimPath(PGWTools.isAdrenoGPU()));
-
-            if (DRIVER_MODEL.equals("gallium_virgl")) {
-                envMap.put("DCLAT_FRAMEBUFFER", "1");
-                envMap.put("VTEST_SOCKET_NAME", new File(Tools.DIR_CACHE, ".virgl_test").getAbsolutePath());
-            }
-
-            if (DRIVER_MODEL.equals("gallium_panfrost")) {
-                envMap.put("MESA_DISK_CACHE_SINGLE_FILE", "1");
-                if (MESA_LIBS.equals("default"))
-                    envMap.put("PAN_MESA_DEBUG", "trace");
-            }
-
-            envMap.put("LIB_MESA_NAME", loadGraphicsLibrary());
-            envMap.put("LOCAL_DRIVER_MODEL", DRIVER_MODEL);
-            JREUtils.initRendererTag("mesa_3d");
-        } else {
-            if (!envMap.containsKey("LOCAL_DRIVER_MODEL")) {
-                JREUtils.initRendererTag(LOCAL_RENDERER);
-            }
-        }
-
-        if ("gallium_virgl".equals(envMap.get("LOCAL_DRIVER_MODEL")) &&
-                new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()) {
-            envMap.put("VIRGL_CLIENT_EGL", NATIVE_LIB_DIR + "/libEGL_virgl.so");
-            envMap.put("POJAVEXEC_EGL", NATIVE_LIB_DIR + "/libEGL_virgl.so");
-            envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
-            envMap.put("SWRAST_NO_PRESENT", "true");
-            envMap.put("LIB_MESA_NAME", "libOSMesa_virgl.so");
-            if ("gallium_virgl_osmesa".equals(LOCAL_RENDERER)) {
-                envMap.put("VIRGL_CLIENT_API", "osmesa");
-                envMap.remove("POJAVEXEC_EGL");
-            }
-        }
+        JREUtils.initRendererTag(LOCAL_RENDERER);
 
         if (!envMap.containsKey("LIBGL_ES")) {
             int glesMajor = getDetectedVersion();
@@ -498,6 +325,55 @@ public class JREUtils {
                 envMap.put("LIBGL_ES", "3");
             }
         }
+    }
+
+    private static boolean isBundledMesa() {
+        return "vulkan_zink".equals(LOCAL_RENDERER) ||
+                "gallium_virgl".equals(LOCAL_RENDERER) || "gallium_virgl_osmesa".equals(LOCAL_RENDERER) ||
+                "gallium_softpipe".equals(LOCAL_RENDERER) || "opengles3_desktopgl_mesa2632".equals(LOCAL_RENDERER);
+    }
+
+    private static boolean usesBundledEgl() {
+        return isBundledMesa() && !"gallium_virgl_osmesa".equals(LOCAL_RENDERER);
+    }
+
+    private static void configureBundledMesa(Map<String, String> envMap) {
+        boolean egl = usesBundledEgl();
+        String driver = LOCAL_RENDERER.startsWith("gallium_virgl") ? "gallium_virgl" :
+                ("gallium_softpipe".equals(LOCAL_RENDERER) ? "gallium_softpipe" : "gallium_zink");
+        boolean virgl = "gallium_virgl".equals(driver);
+        boolean zink = "gallium_zink".equals(driver) || "vulkan_zink".equals(driver);
+        envMap.put("POJAV_RENDERER", LOCAL_RENDERER);
+        JREUtils.initRendererTag(LOCAL_RENDERER);
+        envMap.put("GALLIUM_DRIVER", virgl ? "virpipe" : (zink ? "zink" : driver.replace("gallium_", "")));
+        envMap.put("MESA_GLSL_CACHE_DIR", Tools.DIR_CACHE.getAbsolutePath());
+        envMap.put("force_glsl_extensions_warn", "true");
+        envMap.put("allow_higher_compat_version", "true");
+        envMap.put("allow_glsl_extension_directive_midshader", "true");
+        if (virgl) {
+            envMap.put("VTEST_SOCKET_NAME", new File(Tools.DIR_CACHE, ".virgl_test").getAbsolutePath());
+            envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
+            envMap.put("SWRAST_NO_PRESENT", "true");
+            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "virpipe");
+        } else if ("gallium_softpipe".equals(driver)) {
+            envMap.put("LIBGL_ALWAYS_SOFTWARE", "true");
+            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "swrast");
+        } else if (zink) {
+            envMap.put("MESA_LOADER_DRIVER_OVERRIDE", "zink");
+        }
+        if (egl) {
+            envMap.put("POJAVEXEC_EGL", Tools.MESA_EGL_DIR + "2632/libEGL.so");
+            if (!virgl) envMap.put("mesa_glthread", "true");
+        } else {
+            envMap.remove("POJAVEXEC_EGL");
+            envMap.put("LIB_MESA_NAME", loadGraphicsLibrary());
+            if (virgl) envMap.put("OSMESA_NO_FLUSH_FRONTBUFFER", "1");
+        }
+        if (virgl || zink) {
+            envMap.put("MESA_GL_VERSION_OVERRIDE", virgl ? "4.3" : "4.6");
+            envMap.put("MESA_GLSL_VERSION_OVERRIDE", virgl ? "430" : "460");
+        }
+        envMap.put("LIBGL_ES", "2");
     }
 
     private static void checkLIBGLESVersion(Map<String, String> envMap) {
@@ -619,21 +495,14 @@ public class JREUtils {
             dlopen(Tools.MOBILEGL_DIR + "/libspirv-cross-c-shared.so");
         }
 
-        if (LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2304"))
-        {
-            String mesaSuffix = Tools.MESA_EGL_DIR + "2304";
-            dlopen(mesaSuffix + "/libglapi.so");
-            dlopen(mesaSuffix + "/libzink_dri.so");
-            dlopen(mesaSuffix + "/libEGL.so");
-        }
-
-        if (LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2520") ||
-                LOCAL_RENDERER.equals("opengles3_desktopgl_mesa2632"))
-        {
-            String mesaSuffix = Tools.MESA_EGL_DIR +
-                    (LOCAL_RENDERER.endsWith("2632") ? "2632" : "2520");
-            dlopen(mesaSuffix + "/libgallium_dri.so");
-            dlopen(mesaSuffix + "/libEGL.so");
+        if (usesBundledEgl()) {
+            if ("gallium_virgl".equals(LOCAL_RENDERER)) {
+                if (!dlopen(NATIVE_LIB_DIR + "/libvirgl_test_server.so"))
+                    throw new IllegalStateException("Failed to load VirGL vtest server");
+            }
+            String mesa = Tools.MESA_EGL_DIR + "2632";
+            if (!dlopen(mesa + "/libgallium_dri.so") || !dlopen(mesa + "/libEGL.so"))
+                throw new IllegalStateException("Failed to load Mesa 26.3.2 EGL");
         }
 
         if (!dlopen(rendererLib) && !dlopen(findInLdLibPath(rendererLib))) {
@@ -1036,33 +905,8 @@ public class JREUtils {
         String renderLibrary;
         if (customRenderer != null) {
             renderLibrary = customRenderer.getGlName();
-        } else if (LOCAL_RENDERER.equals("mesa_3d") && DRIVER_MODEL.equals("gallium_virgl") &&
-                new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()) {
-            renderLibrary = "libglxshim.so";
-        } else if (LOCAL_RENDERER.equals("mesa_3d")) {
-            switch (MESA_LIBS) {
-                case "default":
-                    renderLibrary = "libOSMesa_8.so";
-                    break;
-                case "mesa2320d":
-                    renderLibrary = "libOSMesa_2320d.so";
-                    break;
-                case "mesa2304":
-                    renderLibrary = "libOSMesa_2304.so";
-                    break;
-                case "mesa2300d":
-                    renderLibrary = "libOSMesa_2300d.so";
-                    break;
-                case "mesa2205":
-                    renderLibrary = "libOSMesa_2205.so";
-                    break;
-                case "mesa2121":
-                    renderLibrary = "libOSMesa_2121.so";
-                    break;
-                default:
-                    renderLibrary = MesaUtils.INSTANCE.getMesaLib(MESA_LIBS);
-                    break;
-            }
+        } else if (isBundledMesa()) {
+            renderLibrary = usesBundledEgl() ? "libglxshim.so" : "libOSMesa_8.so";
         } else {
             switch (LOCAL_RENDERER) {
                 case "vkgl":
@@ -1089,25 +933,6 @@ public class JREUtils {
                 case "opengles3_mggl":
                     renderLibrary = Tools.MOBILEGL_DIR + "/libMobileGL.so";
                     break;
-                case "vulkan_zink":
-                case "gallium_freedreno":
-                    renderLibrary = "libOSMesa_2304.so";
-                    break;
-                case "gallium_virgl":
-                    renderLibrary = new File(NATIVE_LIB_DIR, "libEGL_virgl.so").isFile()
-                            ? "libglxshim.so" : "libOSMesa_2121.so";
-                    break;
-                case "gallium_virgl_osmesa":
-                    renderLibrary = "libOSMesa_virgl.so";
-                    break;
-                case "gallium_panfrost":
-                    renderLibrary = "libOSMesa_2300d.so";
-                    break;
-                case "opengles3_desktopgl_mesa2304":
-                case "opengles3_desktopgl_mesa2520":
-                case "opengles3_desktopgl_mesa2632":
-                    renderLibrary = "libglxshim.so";
-                    break;
                 default:
                     Log.w("RENDER_LIBRARY", "No renderer selected, defaulting to opengles2");
                     renderLibrary = "libgl4es_114.so";
@@ -1117,9 +942,7 @@ public class JREUtils {
         return renderLibrary;
     }
 
-    private static String getDrmShimPath(boolean isAdreno) {
-        return isAdreno ? "/libfreedreno_noop_drm_shim.so" : "/libpanfrost_noop_drm_shim.so";
-    }
+
 
     /**
      * Remove the argument from the list, if it exists
