@@ -348,7 +348,6 @@ public class JREUtils {
         JREUtils.initRendererTag(LOCAL_RENDERER);
         envMap.put("GALLIUM_DRIVER", virgl ? "virpipe" : driver);
         envMap.put("MESA_GLSL_CACHE_DIR", Tools.DIR_CACHE.getAbsolutePath());
-        envMap.put("allow_glsl_legacy_compatibility", "true");
         envMap.put("allow_higher_compat_version", "true");
         envMap.put("allow_glsl_extension_directive_midshader", "true");
         if (virgl) {
