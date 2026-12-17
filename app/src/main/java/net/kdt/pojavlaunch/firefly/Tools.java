@@ -1068,8 +1068,8 @@ public final class Tools {
 
     public static int getDisplayFriendlyRes(int displaySideRes, float scaling) {
         displaySideRes *= scaling;
-        if (displaySideRes % 2 != 0) displaySideRes--;
-        return displaySideRes;
+        // Freedreno's GMEM transfers require padding to four rows in imported framebuffers.
+        return Math.max(4, displaySideRes - displaySideRes % 4);
     }
 
     public static String getFileName(Context ctx, Uri uri) {
